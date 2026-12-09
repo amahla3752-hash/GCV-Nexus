@@ -1,0 +1,19 @@
+GCV NEXUS - QUICK START
+
+1. Extract the ZIP file.
+2. Install Node.js 20.9 or newer.
+3. Open a terminal inside the gcv-nexus folder.
+4. Run: npm install
+5. For local UI preview, run: npm run dev
+6. Open: http://localhost:3000
+
+For Pi Browser authentication and backend routes:
+- Configure PostgreSQL in .env using .env.example.
+- Set PI_API_KEY on the server (never in browser code).
+- Set NEXT_PUBLIC_PI_NETWORK=testnet for a registered Testnet app.
+- Deploy with HTTPS and register the exact URL in the Pi Developer Portal.
+- Follow docs/DEPLOYMENT.md and docs/PI-INTEGRATION.md.
+
+IMPORTANT
+This is a starter/preview, not a production-ready marketplace. Sample listings are local demo data. The simplified Payments page does not process payments. Complete and test the real Pi payment flow on Testnet before accepting funds.
+$314,159 per PI is a community reference display only, not an official Pi price or guaranteed exchange value.

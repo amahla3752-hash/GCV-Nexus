@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PIONEER
+  MERCHANT
+  ADMIN
+  REVIEWER
+}
+enum MerchantStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+enum OrderStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PAID
+  FULFILLED
+  CANCELLED
+  DISPUTED
+}
+enum PaymentStatus {
+  CREATED
+  APPROVAL_PENDING
+  APPROVED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+enum TradeStatus {
+  OPEN
+  QUOTED
+  ACCEPTED
+  CLOSED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  piUid       String   @unique
+  username    String
+  role        UserRole @default(PIONEER)
+  lastLoginAt DateTime?
+  createdAt   DateTime @default(now())
+  merchant    Merchant?
+  orders      Order[]
+  auditLogs   AuditLog[]
+}
+
+model Merchant {
+  id          String         @id @default(cuid())
+  ownerId     String         @unique
+  owner       User           @relation(fields: [ownerId], references: [id])
+  name        String
+  country     String
+  city        String?
+  category    String
+  website     String?
+  description String?
+  status      MerchantStatus @default(PENDING)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  products    Product[]
+  tradeLeads  TradeLead[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  merchantId  String
+  merchant    Merchant @relation(fields: [merchantId], references: [id])
+  title       String
+  description String?
+  category    String
+  pricePi     Decimal  @db.Decimal(20, 8)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  buyerId     String
+  buyer       User        @relation(fields: [buyerId], references: [id])
+  status      OrderStatus @default(PENDING_PAYMENT)
+  totalPi     Decimal     @db.Decimal(20, 8)
+  currency    String      @default("PI")
+  memo        String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  items       OrderItem[]
+  payment     Payment?
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPi    Decimal @db.Decimal(20, 8)
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  orderId         String        @unique
+  order           Order         @relation(fields: [orderId], references: [id])
+  piPaymentId     String        @unique
+  txid            String?       @unique
+  amountPi        Decimal       @db.Decimal(20, 8)
+  status          PaymentStatus @default(CREATED)
+  approvedAt      DateTime?
+  completedAt     DateTime?
+  platformResponse Json?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model ReferenceSnapshot {
+  id                String   @id @default(cuid())
+  referenceUsdPerPi Decimal  @db.Decimal(20, 2)
+  label             String   @default("Community reference value")
+  methodology       String
+  sourceUrl         String?
+  effectiveAt       DateTime @default(now())
+  createdAt         DateTime @default(now())
+}
+
+model TradeLead {
+  id          String     @id @default(cuid())
+  merchantId  String?
+  merchant    Merchant?  @relation(fields: [merchantId], references: [id])
+  type        String
+  title       String
+  country     String
+  details     String
+  status      TradeStatus @default(OPEN)
+  createdAt   DateTime   @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  details    Json?
+  createdAt  DateTime @default(now())
+}
